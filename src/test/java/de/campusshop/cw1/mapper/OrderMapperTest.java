@@ -1,0 +1,75 @@
+package de.campusshop.cw1.mapper;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.Test;
+
+import de.campusshop.cw1.dto.OrderResponse;
+import de.campusshop.cw1.dto.PartnerBuyer;
+import de.campusshop.cw1.dto.PartnerItem;
+import de.campusshop.cw1.dto.PartnerOrderRequest;
+import de.campusshop.cw1.model.Order;
+import de.campusshop.cw1.model.OrderItem;
+import de.campusshop.cw1.model.OrderStatus;
+
+/**
+ * Unit tests for {@link OrderMapper} (Week 6).
+ *
+ * <p>TODO (student): test that a partner request maps to an {@code Order} with the external/customer
+ * ids copied across, status {@code IMPORTED}, and {@code totalAmount} = Σ {@code quantity*unitPrice};
+ * and that {@code toResponse} echoes the items. Remove the {@code @Disabled} annotations once written.
+ */
+class OrderMapperTest {
+
+    private final OrderMapper mapper = new OrderMapper();
+
+    @Test
+    void toDomainComputesTotalAndCopiesIds() {
+        // TODO: arrange a PartnerOrderRequest, act with mapper.toDomain(...), assert with AssertJ (Completed)
+        PartnerOrderRequest partnerOrder = new PartnerOrderRequest( "22222222-2222-4222-8222-222222222222", 
+                                            new PartnerBuyer("33333333-3333-4333-8333-333333333333", "Alex Customer", "alex@example.com" ), 
+                                            List.of(new PartnerItem("BOOK-1", "Clean Code", 2, new BigDecimal("32.50")), 
+                                                                 new PartnerItem("USB-CABLE", "USB-C Cable", 1, new BigDecimal("8.99"))),
+                                            "partner-a"
+                                        );
+        
+        Order order = mapper.toDomain(partnerOrder, "11111111-1111-1111-1111-111111111111", Instant.now());
+
+        assertThat(order.totalAmount()).isEqualByComparingTo("73.99");
+        assertThat(order.externalOrderId()).isEqualTo("22222222-2222-4222-8222-222222222222");
+        assertThat(order.customerId()).isEqualTo("33333333-3333-4333-8333-333333333333");
+        assertThat(order.status()).isEqualTo(OrderStatus.IMPORTED);
+    }
+
+
+    @Test
+    void toResponseEchoesItems() {
+        Order order = new Order("11111111-1111-1111-1111-111111111111",
+                                "22222222-2222-4222-8222-222222222222",
+                                "33333333-3333-4333-8333-333333333333",
+                                OrderStatus.IMPORTED,
+                                new BigDecimal("73.99"),
+                                Instant.now(),
+                                List.of(new OrderItem("BOOK-1", "Clean Code", 2, new BigDecimal("32.50")), 
+                                        new OrderItem("USB-CABLE", "USB-C Cable", 1, new BigDecimal("8.99")))
+        );
+
+        OrderResponse response = mapper.toResponse(order);
+
+        assertThat(response.items()).hasSize(2);
+
+        assertThat(response.items().get(0).sku()).isEqualTo("BOOK-1");
+        assertThat(response.items().get(0).name()).isEqualTo("Clean Code");
+        assertThat(response.items().get(0).quantity()).isEqualByComparingTo(2);
+        assertThat(response.items().get(0).unitPrice()).isEqualByComparingTo("32.50");
+
+        assertThat(response.items().get(1).sku()).isEqualTo("USB-CABLE");
+        assertThat(response.items().get(1).name()).isEqualTo("USB-C Cable");
+        assertThat(response.items().get(1).quantity()).isEqualByComparingTo(1);
+        assertThat(response.items().get(1).unitPrice()).isEqualByComparingTo("8.99");
+
+    }
+}
