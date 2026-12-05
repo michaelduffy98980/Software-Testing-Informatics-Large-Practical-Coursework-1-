@@ -76,7 +76,6 @@ public class GlobalExceptionHanderTest {
     //Duplicate Order 409
     @Test
     void duplicateOrder() throws Exception{
-        when(service.importOrder(any())).thenThrow(new DuplicateOrderException("12111111-1111-1111-1111-111111111111"));
 
         String duplicateJson = """
         {
@@ -92,6 +91,8 @@ public class GlobalExceptionHanderTest {
                                     "sourceSystem": "partner-a" 
         }
         """;
+
+        when(service.importOrder(any())).thenThrow(new DuplicateOrderException("22222222-2222-4222-8222-222222222222"));
 
         mockMvc.perform(post("/partner-orders").contentType(MediaType.APPLICATION_JSON).content(duplicateJson))
                 .andExpect(status().isConflict())

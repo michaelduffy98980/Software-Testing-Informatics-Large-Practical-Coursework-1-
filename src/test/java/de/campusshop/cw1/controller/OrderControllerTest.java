@@ -18,17 +18,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import de.campusshop.cw1.dto.OrderItemResponse;
 import de.campusshop.cw1.dto.OrderResponse;
+import de.campusshop.cw1.exception.DuplicateOrderException;
 import de.campusshop.cw1.model.OrderStatus;
 import de.campusshop.cw1.service.OrderService;
 
 
-/**
- * Web-layer tests for {@link OrderController} using {@link MockMvc} and a mocked service
- * (Week 6).
- *
- * <p>TODO (student): assert that a valid {@code POST /partner-orders} returns
- * {@code 201} and an invalid one returns {@code 400}.
- */
+
 @WebMvcTest(OrderController.class)
 class OrderControllerTest {
 
@@ -38,9 +33,20 @@ class OrderControllerTest {
     @MockitoBean
     private OrderService service;
 
+    // valid Json request
+    @Test
+    void validPostReturns201() throws Exception {
 
-    private OrderResponse sampleResponse() {
-        return new OrderResponse("11111111-1111-4111-8111-111111111111",  
+         String VALID_BODY = """
+        {               "partnerOrderId": "55555555-5555-4555-8555-555555555555",
+                        "buyer": { "id": "33333333-3333-4333-8333-333333333333","fullName": "Alex Customer", "email": "alex@example.com" },
+                        "items": [ { "sku": "BOOK-1", "name": "Clean Code", "quantity": 1, "unitPrice": 32.50 } ],
+                        "sourceSystem": "partner-a"
+        
+        }
+        """;
+
+        OrderResponse response = new OrderResponse("11111111-1111-4111-8111-111111111111",  
                                  "22222222-2222-4222-8222-222222222222",  
                                 "33333333-3333-4333-8333-333333333333", 
                                 OrderStatus.IMPORTED, 
@@ -49,37 +55,90 @@ class OrderControllerTest {
                                 List.of(new OrderItemResponse("BOOK-1", "Clean Code", 2, new BigDecimal("32.50")),
                                         new OrderItemResponse("USB-CABLE", "USB-C cable", 1, new BigDecimal("8.99"))
                                 ));
-    }
+    
 
-    private static final String VALID_BODY = """
-                    {
-                        "partnerOrderId": "55555555-5555-4555-8555-555555555555",
-                        "buyer": { "id": "33333333-3333-4333-8333-333333333333","fullName": "Alex Customer", "email": "alex@example.com" },
-                        "items": [ { "sku": "BOOK-1", "name": "Clean Code", "quantity": 1, "unitPrice": 32.50 } ],
-                        "sourceSystem": "partner-a" 
-                    }
-                        """;
-                    
-                    
-
-    @Test
-    void validPostReturns201() throws Exception {
-        when(service.importOrder(any())).thenReturn(sampleResponse());
+        when(service.importOrder(any())).thenReturn(response);
 
         mockMvc.perform(post("/partner-orders").contentType(MediaType.APPLICATION_JSON).content(VALID_BODY)).andExpect(status().isCreated()).andExpect(jsonPath("$.status").value("IMPORTED"));
     }
 
-
-    private static final String INVALID_BODY = """
-                        {
-                            "partnerOrderId": "22222222-2222-4222-8222-222222222203",
-                            "buyer": { "id": "33333333-3333-4333-8333-333333333333", "fullName": "Alex Customer", "email": "alex@example.com" },
-                            "items": [] }
-    """;
-
-    
+    // Invalid JSON with invalid value
     @Test
     void invalidPostReturns400() throws Exception {
-        mockMvc.perform(post("/partner-orders").contentType(MediaType.APPLICATION_JSON).content(INVALID_BODY)).andExpect(status().isBadRequest());
+        String missingValueJson = """
+        {
+        "partnerOrderId": "22222222-2222-4222-8222-222222222203",
+                            "buyer": { "id": "33333333-3333-4333-8333-333333333333", "fullName": "Alex Customer", "email": "alex@example.com" },
+                            "items": []
+        }
+        """;
+
+        mockMvc.perform(post("/partner-orders").contentType(MediaType.APPLICATION_JSON).content(missingValueJson)).andExpect(status().isBadRequest());
     }
+
+    // Missing fields
+    @Test
+    void missingFields() throws Exception{
+    String missingFieldsJson = """
+    {
+        "partnerOrderId":
+            "22222222-2222-4222-8222-222222222202",
+            "buyer": { "fullName": "Alex Customer",
+            "email": "alex@example.com" },
+            "items": [ { "sku": "BOOK-1", "quantity": 1,
+            "unitPrice": 5.00 } ]
+    }
+    """;
+
+    mockMvc.perform(post("/partner-orders").contentType(MediaType.APPLICATION_JSON).content(missingFieldsJson)).andExpect(status().isBadRequest());
+}
+
+// Malformed Json
+@Test
+void malformedJson() throws Exception{
+    String malformedJson = """
+    {   "partnerOrderId": "x", "items":
+        [ { "sku": "BOOK-1", "quantity": 1,
+    }
+    """;
+    
+    mockMvc.perform(post("/partner-orders").contentType(MediaType.APPLICATION_JSON).content(malformedJson)).andExpect(status().isBadRequest());
+}
+
+//Empty Json
+@Test
+void emptyJson() throws Exception{
+    String emptyJson = """
+    {}
+    """;
+
+    mockMvc.perform(post("/partner-orders").contentType(MediaType.APPLICATION_JSON).content(emptyJson)).andExpect(status().isBadRequest());
+}
+
+// Empty request
+@Test
+void emptyRequest() throws Exception{
+    mockMvc.perform(post("/partner-orders").contentType(MediaType.APPLICATION_JSON)).andExpect(status().isBadRequest());
+}
+
+// Duplicate request
+@Test
+void duplicateRequest() throws Exception{
+    String duplicateJson = """
+    {
+     "partnerOrderId": "55555555-5555-4555-8555-555555555555",
+                        "buyer": { "id": "33333333-3333-4333-8333-333333333333","fullName": "Alex Customer", "email": "alex@example.com" },
+                        "items": [ { "sku": "BOOK-1", "name": "Clean Code", "quantity": 1, "unitPrice": 32.50 } ],
+                        "sourceSystem": "partner-a"
+    }
+    """;
+
+    when(service.importOrder(any            ())).thenThrow(new DuplicateOrderException("55555555-5555-4555-8555-555555555555"));
+
+    mockMvc.perform(post("/partner-orders").contentType(MediaType.APPLICATION_JSON).content(duplicateJson)).andExpect(status().isConflict());
+
+}
+
+
+
 }
