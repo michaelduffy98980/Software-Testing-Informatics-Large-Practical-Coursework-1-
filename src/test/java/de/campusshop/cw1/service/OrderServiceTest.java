@@ -149,31 +149,31 @@ class OrderServiceTest {
         assertThat(response).isEmpty();
     }
 
+    /*
+    findById()
+    */
 
+    // Valid Id provided
+    @Test
+    void findByIdFound(){
+        Order order = new Order("11111111-1111-1111-1111-111111111111",
+                                "22222222-2222-4222-8222-222222222222",
+                                "33333333-3333-4333-8333-333333333333",
+                                OrderStatus.IMPORTED,
+                                new BigDecimal("73.99"),
+                                Instant.now(),
+                                List.of(new OrderItem("BOOK-1", "Clean Code", 2, new BigDecimal("32.50")), 
+                                        new OrderItem("USB-CABLE", "USB-C Cable", 1, new BigDecimal("8.99")))
+        );
 
+        when(repository.findById("11111111-1111-1111-1111-111111111111")).thenReturn(Optional.of(order));
 
+        OrderResponse response = service.findById("11111111-1111-1111-1111-111111111111");
 
+        assertThat(response.orderId()).isEqualTo("11111111-1111-1111-1111-111111111111");
+    }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+    // Invalid ID provided
     @Test
     void findByIdThrowsWhenMissing() {
         when(repository.findById("11111111-1111-1111-1111-111111111111")).thenReturn(Optional.empty());
