@@ -28,6 +28,7 @@ import de.campusshop.cw1.exception.DuplicateOrderException;
 import de.campusshop.cw1.exception.OrderNotFoundException;
 import de.campusshop.cw1.mapper.OrderMapper;
 import de.campusshop.cw1.model.Order;
+import de.campusshop.cw1.model.OrderItem;
 import de.campusshop.cw1.model.OrderStatus;
 import de.campusshop.cw1.repository.OrderRepository;
 
@@ -103,6 +104,75 @@ class OrderServiceTest {
         assertThat(UUID.fromString(responseTwo.orderId())).isNotNull();
 
     }
+
+    /*
+    findAll() unit testing
+    */
+
+    // Multipe orders are stored
+    @Test
+    void multipleOrdersStored(){
+        Order orderOne = new Order("11111111-1111-1111-1111-111111111111",
+                                "22222222-2222-4222-8222-222222222222",
+                                "33333333-3333-4333-8333-333333333333",
+                                OrderStatus.IMPORTED,
+                                new BigDecimal("73.99"),
+                                Instant.now(),
+                                List.of(new OrderItem("BOOK-1", "Clean Code", 2, new BigDecimal("32.50")))
+        );
+
+        Order orderTwo = new Order("22111111-1111-1111-1111-111111111111",
+                                "33222222-2222-4222-8222-222222222222",
+                                "44333333-3333-4333-8333-333333333333",
+                                OrderStatus.IMPORTED,
+                                new BigDecimal("73.00"),
+                                Instant.now(),
+                                List.of(new OrderItem("BOOK-2", "Testing", 4, new BigDecimal("40.50")))
+        );
+
+        when(repository.findAll()).thenReturn(List.of(orderOne, orderTwo));
+
+        List<OrderResponse> response = service.findAll();
+
+        assertThat(response).hasSize(2);
+        assertThat(response.get(0).orderId()).isEqualTo("11111111-1111-1111-1111-111111111111");
+        assertThat(response.get(1).orderId()).isEqualTo("22111111-1111-1111-1111-111111111111");  
+    }
+
+    // No stored orders
+    @Test
+    void noOrderStored(){
+        when(repository.findAll()).thenReturn(List.of());
+
+        List<OrderResponse> response = service.findAll();
+
+        assertThat(response).isEmpty();
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     @Test
     void findByIdThrowsWhenMissing() {
