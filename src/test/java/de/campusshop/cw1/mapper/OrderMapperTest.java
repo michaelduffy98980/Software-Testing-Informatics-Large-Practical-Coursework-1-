@@ -215,43 +215,34 @@ class OrderMapperTest {
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+    /*
+    toResponse mapper testing
+    */
 
     // general toResponse mapper test
     @Test
     void toResponseEchoesItems() {
+        Instant time = Instant.parse("2026-05-01T12:00:00Z");
+        
         Order order = new Order("11111111-1111-1111-1111-111111111111",
                                 "22222222-2222-4222-8222-222222222222",
                                 "33333333-3333-4333-8333-333333333333",
                                 OrderStatus.IMPORTED,
                                 new BigDecimal("73.99"),
-                                Instant.now(),
+                                time,
                                 List.of(new OrderItem("BOOK-1", "Clean Code", 2, new BigDecimal("32.50")), 
                                         new OrderItem("USB-CABLE", "USB-C Cable", 1, new BigDecimal("8.99")))
         );
 
         OrderResponse response = mapper.toResponse(order);
+
+        assertThat(response.orderId()).isEqualTo("11111111-1111-1111-1111-111111111111");
+        assertThat(response.externalOrderId()).isEqualTo("22222222-2222-4222-8222-222222222222");
+        assertThat(response.customerId()).isEqualTo("33333333-3333-4333-8333-333333333333");
+        assertThat(response.status()).isEqualTo(OrderStatus.IMPORTED);
+        assertThat(response.totalAmount()).isEqualByComparingTo("73.99");
+        assertThat(response.createdAt()).isEqualTo(time);
+
 
         assertThat(response.items()).hasSize(2);
 
@@ -265,5 +256,74 @@ class OrderMapperTest {
         assertThat(response.items().get(1).quantity()).isEqualByComparingTo(1);
         assertThat(response.items().get(1).unitPrice()).isEqualByComparingTo("8.99");
 
+    }
+
+    // Order with one item
+    @Test
+    void oneItemReponse(){
+        Order order = new Order("11111111-1111-1111-1111-111111111111",
+                                "22222222-2222-4222-8222-222222222222",
+                                "33333333-3333-4333-8333-333333333333",
+                                OrderStatus.IMPORTED,
+                                new BigDecimal("73.99"),
+                                Instant.now(),
+                                List.of(new OrderItem("BOOK-1", "Clean Code", 2, new BigDecimal("32.50")))
+        );
+    
+    OrderResponse response = mapper.toResponse(order);
+
+
+    assertThat(response.items()).hasSize(1);
+    assertThat(response.items().get(0).sku()).isEqualTo("BOOK-1");
+    assertThat(response.items().get(0).name()).isEqualTo("Clean Code");
+    assertThat(response.items().get(0).quantity()).isEqualTo(2);
+    assertThat(response.items().get(0).unitPrice()).isEqualByComparingTo("32.50");
+    }
+
+    //Order with multiple items
+    @Test
+    void multipleItemResponse(){
+        Order order = new Order("11111111-1111-1111-1111-111111111111",
+                                "22222222-2222-4222-8222-222222222222",
+                                "33333333-3333-4333-8333-333333333333",
+                                OrderStatus.IMPORTED,
+                                new BigDecimal("73.99"),
+                                Instant.now(),
+                                List.of(new OrderItem("BOOK-1", "Clean Code", 2, new BigDecimal("32.50")), 
+                                        new OrderItem("USB-CABLE", "USB-C Cable", 1, new BigDecimal("8.99")))
+        );
+
+    OrderResponse response = mapper.toResponse(order);
+
+
+    assertThat(response.items()).hasSize(2);
+    assertThat(response.items().get(0).sku()).isEqualTo("BOOK-1");
+    assertThat(response.items().get(0).name()).isEqualTo("Clean Code");
+    assertThat(response.items().get(0).quantity()).isEqualTo(2);
+    assertThat(response.items().get(0).unitPrice()).isEqualByComparingTo("32.50");
+    assertThat(response.items().get(1).sku()).isEqualTo("USB-CABLE");
+    assertThat(response.items().get(1).name()).isEqualTo("USB-C Cable");
+    assertThat(response.items().get(1).quantity()).isEqualTo(1);
+    assertThat(response.items().get(1).unitPrice()).isEqualByComparingTo("8.99");
+
+    }
+
+    //Order with missing names  
+    @Test
+    void orderMissingNames(){
+        Order order = new Order("11111111-1111-1111-1111-111111111111",
+                                "22222222-2222-4222-8222-222222222222",
+                                "33333333-3333-4333-8333-333333333333",
+                                OrderStatus.IMPORTED,
+                                new BigDecimal("73.99"),
+                                Instant.now(),
+                                List.of(new OrderItem("BOOK-1", null, 2, new BigDecimal("32.50")))
+        );
+
+    OrderResponse response = mapper.toResponse(order);
+
+    assertThat(response.items()).hasSize(1);
+    assertThat(response.items().get(0).name()).isNull();
+    assertThat(response.items().get(0).sku()).isEqualTo("BOOK-1");
     }
 }
