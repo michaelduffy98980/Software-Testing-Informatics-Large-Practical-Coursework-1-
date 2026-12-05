@@ -274,4 +274,25 @@ class OrderServiceTest {
         assertThat(orders).isEmpty();
 
     }
+
+    /*
+    deleteById() unit test  
+    */
+
+    // valid orderId delete
+    @Test
+    void validIdOrderDelete(){
+        when(repository.deleteById("12111111-1111-1111-1111-111111111111")).thenReturn(true);
+
+        service.deleteById("12111111-1111-1111-1111-111111111111");
+
+        verify(repository).deleteById("12111111-1111-1111-1111-111111111111");
+    }
+
+    @Test
+    void invalidOrderIdDelete(){
+        when(repository.deleteById("12111111-1111-1111-1111-111111111111")).thenReturn(false);
+
+        assertThatThrownBy(() -> service.deleteById("12111111-1111-1111-1111-111111111111")).isInstanceOf(OrderNotFoundException.class);
+    }
 }
