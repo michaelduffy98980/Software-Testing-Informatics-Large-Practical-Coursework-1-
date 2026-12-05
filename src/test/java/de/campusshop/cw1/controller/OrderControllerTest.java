@@ -20,6 +20,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import de.campusshop.cw1.dto.OrderItemResponse;
 import de.campusshop.cw1.dto.OrderResponse;
 import de.campusshop.cw1.exception.DuplicateOrderException;
+import de.campusshop.cw1.exception.OrderNotFoundException;
 import de.campusshop.cw1.model.OrderStatus;
 import de.campusshop.cw1.service.OrderService;
 
@@ -189,6 +190,45 @@ void noOrders() throws Exception{
     mockMvc.perform(get("/orders"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.length()").value(0));
+}
+
+/*
+GET/orders/{id} integration testing
+*/
+
+// valid order id with orders
+@Test
+void validIdWithOrders() throws Exception{
+    OrderResponse order = new OrderResponse("11111111-1111-4111-8111-111111111111",  
+                                 "22222222-2222-4222-8222-222222222222",  
+                                "33333333-3333-4333-8333-333333333333", 
+                                OrderStatus.IMPORTED, 
+                                new BigDecimal("73.99"), 
+                                Instant.now(), 
+                                List.of(new OrderItemResponse("BOOK-1", "Clean Code", 2, new BigDecimal("32.50")),
+                                        new OrderItemResponse("USB-CABLE", "USB-C cable", 1, new BigDecimal("8.99"))
+                                ));
+
+    when(service.findById("11111111-1111-4111-8111-111111111111")).thenReturn(order);
+
+    mockMvc.perform(get("/orders/11111111-1111-4111-8111-111111111111"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.orderId").value("11111111-1111-4111-8111-111111111111"));  
+}
+
+// valid order id but no orders
+@Test
+void validIdWithNoOrders() throws Exception{
+    when(service.findById("11111111-1111-4111-8111-111111111100")).thenThrow(new OrderNotFoundException("11111111-1111-4111-8111-111111111100"));
+
+    mockMvc.perform(get("/orders/11111111-1111-4111-8111-111111111100"))
+            .andExpect(status().isNotFound());
+}
+
+// Invalid request with no order id provided
+@Test
+void noOrderIdProvided() throws Exception{
+    mockMvc.perform(get("/orders/")).andExpect(status().isNotFound());
 }
 
 
