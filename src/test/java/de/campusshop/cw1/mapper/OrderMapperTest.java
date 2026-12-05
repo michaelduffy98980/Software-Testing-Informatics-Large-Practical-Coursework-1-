@@ -111,9 +111,9 @@ class OrderMapperTest {
         
     }
 
-
-
-
+    /*
+    toDomain Mapper testing
+    */
 
     // general toDomain mapper test
     @Test
@@ -124,14 +124,118 @@ class OrderMapperTest {
                                                                  new PartnerItem("USB-CABLE", "USB-C Cable", 1, new BigDecimal("8.99"))),
                                             "partner-a"
                                         );
+
+        Instant time = Instant.parse("2026-05-01T12:00:00Z");
         
-        Order order = mapper.toDomain(partnerOrder, "11111111-1111-1111-1111-111111111111", Instant.now());
+        Order order = mapper.toDomain(partnerOrder, "11111111-1111-1111-1111-111111111111", time);
 
         assertThat(order.totalAmount()).isEqualByComparingTo("73.99");
         assertThat(order.externalOrderId()).isEqualTo("22222222-2222-4222-8222-222222222222");
         assertThat(order.customerId()).isEqualTo("33333333-3333-4333-8333-333333333333");
         assertThat(order.status()).isEqualTo(OrderStatus.IMPORTED);
+         assertThat(order.orderId()).isEqualTo("11111111-1111-1111-1111-111111111111");
+        assertThat(order.createdAt()).isEqualTo(time);
     }
+
+    //One Item Mapper Test
+    @Test
+    void oneItem(){
+        PartnerOrderRequest partnerOrder = new PartnerOrderRequest( "12222222-2222-4222-8222-222222222222", 
+                                            new PartnerBuyer("33313333-3333-4333-8333-333333333333", "Alex Customer", "alex@example.com" ), 
+                                            List.of(new PartnerItem("BOOK-2", "test", 2, new BigDecimal("32.50"))),
+                                            "partner-a"
+                                        );
+        
+        Order order = mapper.toDomain(partnerOrder, "11111111-1111-1111-1111-111411111111", Instant.now());
+
+        assertThat(order.items()).hasSize(1);
+        assertThat(order.items().get(0).sku()).isEqualTo("BOOK-2");
+        assertThat(order.items().get(0).name()).isEqualTo("test");
+        assertThat(order.items().get(0).quantity()).isEqualTo(2);
+        assertThat(order.items().get(0).unitPrice()).isEqualByComparingTo("32.50");
+    }
+
+    // Multiple items
+    @Test
+    void multipleItems(){
+        PartnerOrderRequest partnerOrder = new PartnerOrderRequest( "22222222-2222-4222-8222-222222222222", 
+                                            new PartnerBuyer("33333333-3333-4333-8333-333333333333", "Alex Customer", "alex@example.com" ), 
+                                            List.of(new PartnerItem("BOOK-1", "Clean Code", 2, new BigDecimal("32.50")), 
+                                                                 new PartnerItem("USB-CABLE", "USB-C Cable", 1, new BigDecimal("8.99"))),
+                                            "partner-a"
+                                        );
+        
+        Order order = mapper.toDomain(partnerOrder, "11111111-1111-1111-1111-111111111111", Instant.now());
+
+        assertThat(order.items()).hasSize(2);
+        assertThat(order.items().get(0).sku()).isEqualTo("BOOK-1");
+        assertThat(order.items().get(1).sku()).isEqualTo("USB-CABLE");
+        assertThat(order.items().get(0).name()).isEqualTo("Clean Code");
+        assertThat(order.items().get(1).name()).isEqualTo("USB-C Cable");
+        assertThat(order.items().get(0).quantity()).isEqualTo(2);
+        assertThat(order.items().get(1).quantity()).isEqualTo(1);
+        assertThat(order.items().get(0).unitPrice()).isEqualByComparingTo("32.50");
+        assertThat(order.items().get(1).unitPrice()).isEqualByComparingTo("8.99");
+    }
+
+    //One item with missing name
+    @Test
+    void oneItemMissingName(){
+        PartnerOrderRequest partnerOrder = new PartnerOrderRequest( "12222222-2222-4222-8222-222222222222", 
+                                            new PartnerBuyer("33313333-3333-4333-8333-333333333333", "Alex Customer", "alex@example.com" ), 
+                                            List.of(new PartnerItem("BOOK-1", null, 2, new BigDecimal("32.50"))),
+                                            "partner-a"
+                                        );
+        
+        Order order = mapper.toDomain(partnerOrder, "11111111-1111-1111-1111-111411111111", Instant.now());
+
+        assertThat(order.items()).hasSize(1);
+        assertThat(order.items().get(0).name()).isNull();
+        assertThat(order.items().get(0).sku()).isEqualTo("BOOK-1");
+    }
+
+    //Multiple item with missing name
+    @Test
+    void multipleItemMissingName(){
+        PartnerOrderRequest partnerOrder = new PartnerOrderRequest( "22222222-2222-4222-8222-222222222222", 
+                                            new PartnerBuyer("33333333-3333-4333-8333-333333333333", "Alex Customer", "alex@example.com" ), 
+                                            List.of(new PartnerItem("BOOK-1", null, 2, new BigDecimal("32.50")), 
+                                                                 new PartnerItem("USB-CABLE", null, 1, new BigDecimal("8.99"))),
+                                            "partner-a"
+                                        );
+        
+        Order order = mapper.toDomain(partnerOrder, "11111111-1111-1111-1111-111111111111", Instant.now());
+
+        assertThat(order.items()).hasSize(2);
+        assertThat(order.items().get(0).name()).isNull();
+        assertThat(order.items().get(0).sku()).isEqualTo("BOOK-1");
+        assertThat(order.items().get(1).name()).isNull();
+        assertThat(order.items().get(1).sku()).isEqualTo("USB-CABLE");
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
     // general toResponse mapper test
