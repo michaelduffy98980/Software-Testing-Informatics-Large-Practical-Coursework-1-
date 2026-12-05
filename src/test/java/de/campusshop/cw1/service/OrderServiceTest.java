@@ -180,4 +180,98 @@ class OrderServiceTest {
 
         assertThatThrownBy(() -> service.findById("11111111-1111-1111-1111-111111111111")).isInstanceOf(OrderNotFoundException.class);
     }
+
+
+    /*
+    findByCustomerId() unit testing
+    */
+
+    // valid customer Id with multiple orders
+    @Test
+    void customerIdWithMultipleOrders(){
+        Order customerOrderOne = new Order("11111111-1111-1111-1111-111111111111",
+                                "22222222-2222-4222-8222-222222222222",
+                                "33333333-3333-4333-8333-333333333333",
+                                OrderStatus.IMPORTED,
+                                new BigDecimal("73.99"),
+                                Instant.now(),
+                                List.of(new OrderItem("BOOK-1", "Clean Code", 2, new BigDecimal("32.50")), 
+                                        new OrderItem("USB-CABLE", "USB-C Cable", 1, new BigDecimal("8.99")))
+        );
+
+        Order customerOrderTwo = new Order("12111111-1111-1111-1111-111111111111",
+                                "12222222-2222-4222-8222-222222222222",
+                                "33333333-3333-4333-8333-333333333333",
+                                OrderStatus.IMPORTED,
+                                new BigDecimal("50.00"),
+                                Instant.now(),
+                                List.of(new OrderItem("BOOK-2", "test", 4, new BigDecimal("40.00")), 
+                                        new OrderItem("test object", "test", 5, new BigDecimal("10.00")))
+        );
+
+        when(repository.findByCustomerId("33333333-3333-4333-8333-333333333333")).thenReturn(List.of(customerOrderOne, customerOrderTwo));
+
+        List<OrderResponse> orders = service.findByCustomerId("33333333-3333-4333-8333-333333333333");
+
+        assertThat(orders).hasSize(2);
+        assertThat(orders.get(0).orderId()).isEqualTo("11111111-1111-1111-1111-111111111111");
+        assertThat(orders.get(0).customerId()).isEqualTo("33333333-3333-4333-8333-333333333333");
+        assertThat(orders.get(1).orderId()).isEqualTo("12111111-1111-1111-1111-111111111111");
+        assertThat(orders.get(1).customerId()).isEqualTo("33333333-3333-4333-8333-333333333333");
+    }
+
+    //Valid customer ID with one order
+    @Test
+    void customerIDwithOneOrder(){
+
+        Order customerOrder = new Order("12111111-1111-1111-1111-111111111111",
+                                "12222222-2222-4222-8222-222222222222",
+                                "33333333-3333-4333-8333-333333333333",
+                                OrderStatus.IMPORTED,
+                                new BigDecimal("50.00"),
+                                Instant.now(),
+                                List.of(new OrderItem("BOOK-2", "test", 4, new BigDecimal("40.00")), 
+                                        new OrderItem("test object", "test", 5, new BigDecimal("10.00")))
+        );
+
+        when(repository.findByCustomerId("33333333-3333-4333-8333-333333333333")).thenReturn(List.of(customerOrder));
+
+        List<OrderResponse> orders = service.findByCustomerId("33333333-3333-4333-8333-333333333333");
+
+        assertThat(orders).hasSize(1);
+        assertThat(orders.get(0).orderId()).isEqualTo("12111111-1111-1111-1111-111111111111");
+        assertThat(orders.get(0).customerId()).isEqualTo("33333333-3333-4333-8333-333333333333");
+    }
+
+    // Valid customer with no orders
+    @Test
+    void validCustomerWithNoOrders(){
+        when(repository.findByCustomerId("33333333-3333-4333-8333-333333333333")).thenReturn(List.of());
+
+        List<OrderResponse> orders = service.findByCustomerId("33333333-3333-4333-8333-333333333333");
+
+        assertThat(orders).isEmpty();
+
+    }
+
+    //Invalid CustomerId()
+    @Test
+    void invalidCustomerId(){
+        Order customerOrder = new Order("12111111-1111-1111-1111-111111111111",
+                                "12222222-2222-4222-8222-222222222222",
+                                "33333333-3333-4333-8333-333333333333",
+                                OrderStatus.IMPORTED,
+                                new BigDecimal("50.00"),
+                                Instant.now(),
+                                List.of(new OrderItem("BOOK-2", "test", 4, new BigDecimal("40.00")), 
+                                        new OrderItem("test object", "test", 5, new BigDecimal("10.00")))
+        );
+
+        when(repository.findByCustomerId("UNKNOWN")).thenReturn(List.of());
+
+        List<OrderResponse> orders = service.findByCustomerId("UNKNOWN");
+
+        assertThat(orders).isEmpty();
+
+    }
 }
