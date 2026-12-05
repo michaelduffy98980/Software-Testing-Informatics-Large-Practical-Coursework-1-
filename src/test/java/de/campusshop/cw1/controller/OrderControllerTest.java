@@ -15,6 +15,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 import de.campusshop.cw1.dto.OrderItemResponse;
 import de.campusshop.cw1.dto.OrderResponse;
@@ -32,6 +33,10 @@ class OrderControllerTest {
 
     @MockitoBean
     private OrderService service;
+
+    /*
+    POST Integration tests
+    */
 
     // valid Json request
     @Test
@@ -137,6 +142,53 @@ void duplicateRequest() throws Exception{
 
     mockMvc.perform(post("/partner-orders").contentType(MediaType.APPLICATION_JSON).content(duplicateJson)).andExpect(status().isConflict());
 
+}
+
+/*
+GET/orders integration tests
+*/
+
+// Valid Request with multiple orders
+@Test
+void multipleOrders() throws Exception  {
+    OrderResponse orderOne = new OrderResponse("11111111-1111-4111-8111-111111111111",  
+                                 "22222222-2222-4222-8222-222222222222",  
+                                "33333333-3333-4333-8333-333333333333", 
+                                OrderStatus.IMPORTED, 
+                                new BigDecimal("73.99"), 
+                                Instant.now(), 
+                                List.of(new OrderItemResponse("BOOK-1", "Clean Code", 2, new BigDecimal("32.50")),
+                                        new OrderItemResponse("USB-CABLE", "USB-C cable", 1, new BigDecimal("8.99"))
+                                ));
+
+    OrderResponse orderTwo = new OrderResponse("22111111-1111-4111-8111-111111111111",  
+                                 "11222222-2222-4222-8222-222222222222",  
+                                "55533333-3333-4333-8333-333333333333", 
+                                OrderStatus.IMPORTED, 
+                                new BigDecimal("74.00"), 
+                                Instant.now(), 
+                                List.of(new OrderItemResponse("BOOK-4", "Clean", 4, new BigDecimal("34.00")),
+                                        new OrderItemResponse("USB", "USB", 10, new BigDecimal("10.00"))
+                                ));
+
+    when(service.findAll()).thenReturn(List.of(orderOne, orderTwo));
+
+    mockMvc.perform(get("/orders"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(2))
+            .andExpect(jsonPath("$.[0].orderId").value("11111111-1111-4111-8111-111111111111"))
+            .andExpect(jsonPath("$.[1].orderId").value("22111111-1111-4111-8111-111111111111"));
+    
+}
+
+//Valid Request but no orders
+@Test
+void noOrders() throws Exception{
+    when(service.findAll()).thenReturn(List.of());
+
+    mockMvc.perform(get("/orders"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(0));
 }
 
 
