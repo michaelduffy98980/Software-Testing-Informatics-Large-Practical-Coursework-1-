@@ -16,6 +16,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.verify;
 
 import de.campusshop.cw1.dto.OrderItemResponse;
 import de.campusshop.cw1.dto.OrderResponse;
@@ -284,6 +287,31 @@ void noCustomerIdProvided() throws Exception{
     mockMvc.perform(get("/orders/customer/")).andExpect(status().isNotFound());
 }
 
+/*
+delete integration testing
+*/
 
+// valid id and delete sucessful
+@Test
+void sucessfullDelet() throws Exception{
+    mockMvc.perform(delete("/orders/22111111-1111-4111-8111-111111111111")).andExpect(status().isNoContent());
+
+    verify(service).deleteById("22111111-1111-4111-8111-111111111111");
+}
+
+// valid id but delete no sucessfull
+@Test
+void unsucessfulDelete() throws Exception{
+    doThrow(new OrderNotFoundException("22111111-1111-4111-8111-111111111111"))
+            .when(service).deleteById("22111111-1111-4111-8111-111111111111");
+    
+    mockMvc.perform(delete("/orders/22111111-1111-4111-8111-111111111111")).andExpect(status().isNotFound());        
+}
+
+//Invalid delete request
+@Test
+void invalidRequest() throws Exception{
+    mockMvc.perform(delete("/orders/")).andExpect(status().isNotFound());
+}
 
 }
