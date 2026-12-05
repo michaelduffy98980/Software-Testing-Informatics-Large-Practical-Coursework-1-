@@ -38,7 +38,6 @@ void decimalPrecision(){
     OrderItem item = new OrderItem("BOOK-1", "Clean Code", 5, new BigDecimal("0.10"));
 
     assertThat(item.lineTotal()).isEqualByComparingTo("0.50");
-
 }
     
 }

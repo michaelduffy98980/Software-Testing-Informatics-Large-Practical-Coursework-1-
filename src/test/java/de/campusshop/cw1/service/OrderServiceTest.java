@@ -18,6 +18,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import org.mockito.junit.jupiter.MockitoExtension;
+import java.util.UUID;
 
 import de.campusshop.cw1.dto.OrderResponse;
 import de.campusshop.cw1.dto.PartnerBuyer;
@@ -30,12 +31,7 @@ import de.campusshop.cw1.model.Order;
 import de.campusshop.cw1.model.OrderStatus;
 import de.campusshop.cw1.repository.OrderRepository;
 
-/**
- * Unit tests for {@link OrderService} with a <b>mocked</b> {@link OrderRepository} (Week 6).
- *
- * <p>TODO (student): use Mockito to stub the repository and verify the service behaviour. The mock
- * and a fixed {@link Clock} are wired for you below.
- */
+
 @ExtendWith(MockitoExtension.class)
 class OrderServiceTest {
 
@@ -57,7 +53,11 @@ class OrderServiceTest {
                                                         new PartnerItem("USB-CABLE", "USB-C Cable", 1, new BigDecimal("8.99"))),
                                             "partner-a"
                                         );
+    /*
+    importOrder() testing
+    */
 
+    // Importing a new unique order
     @Test
     void importOrderPersistsAndReturnsResponse() {
         when(repository.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
@@ -66,9 +66,15 @@ class OrderServiceTest {
         assertThat(response.status()).isEqualTo(OrderStatus.IMPORTED);
         assertThat(response.externalOrderId()).isEqualTo("22222222-2222-4222-8222-222222222222");
         assertThat(response.totalAmount()).isEqualByComparingTo("73.99");
+        assertThat(response.orderId()).isNotNull();
+        assertThat(response.createdAt()).isEqualTo(Instant.parse("2026-05-01T12:00:00Z"));
+        verify(repository).save(any(Order.class));
+
+
         
     }
 
+    // Importing two duplicate orders and are not saved to JSON
     @Test
     void importOrderRejectsDuplicatePartnerOrderId() {
         when(repository.existsByExternalOrderId("22222222-2222-4222-8222-222222222222")).thenReturn(true);
@@ -76,6 +82,26 @@ class OrderServiceTest {
         assertThatThrownBy(() -> service.importOrder(partnerOrder)).isInstanceOf(DuplicateOrderException.class);
 
         verify(repository, never()).save(any());
+    }
+
+    // Two imported orders have differnet UUID's
+    @Test
+    void uniqueUuid(){
+        when(repository.save(any(Order.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        PartnerOrderRequest newOrder = new PartnerOrderRequest( "11112222-2222-4222-8222-222222222222", 
+                                               new PartnerBuyer("11113333-3333-4333-8333-333333333333", "Alex Customer", "alex@example.com" ), 
+                                               List.of(new PartnerItem("BOOK-5", "Testing", 6, new BigDecimal("10.00"))),
+                                            "partner-b"
+                                        );
+            
+        OrderResponse responseOne = service.importOrder(partnerOrder);
+        OrderResponse responseTwo = service.importOrder(newOrder);
+
+        assertThat(responseOne.orderId()).isNotEqualTo(responseTwo.orderId());
+        assertThat(UUID.fromString(responseOne.orderId())).isNotNull();
+        assertThat(UUID.fromString(responseTwo.orderId())).isNotNull();
+
     }
 
     @Test
