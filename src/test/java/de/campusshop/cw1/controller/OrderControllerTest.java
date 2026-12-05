@@ -231,6 +231,59 @@ void noOrderIdProvided() throws Exception{
     mockMvc.perform(get("/orders/")).andExpect(status().isNotFound());
 }
 
+/*
+Get/customers/{customerId} Integration Tests
+*/
+
+//Valid customer ID with orders
+@Test
+void validCustomerIdWithMultipleOrders() throws Exception{
+    OrderResponse orderOne = new OrderResponse("11111111-1111-4111-8111-111111111111",  
+                                 "22222222-2222-4222-8222-222222222222",  
+                                "55533333-3333-4333-8333-333333333333", 
+                                OrderStatus.IMPORTED, 
+                                new BigDecimal("73.99"), 
+                                Instant.now(), 
+                                List.of(new OrderItemResponse("BOOK-1", "Clean Code", 2, new BigDecimal("32.50")),
+                                        new OrderItemResponse("USB-CABLE", "USB-C cable", 1, new BigDecimal("8.99"))
+                                ));
+
+    OrderResponse orderTwo = new OrderResponse("22111111-1111-4111-8111-111111111111",  
+                                 "11222222-2222-4222-8222-222222222222",  
+                                "55533333-3333-4333-8333-333333333333", 
+                                OrderStatus.IMPORTED, 
+                                new BigDecimal("74.00"), 
+                                Instant.now(), 
+                                List.of(new OrderItemResponse("BOOK-4", "Clean", 4, new BigDecimal("34.00")),
+                                        new OrderItemResponse("USB", "USB", 10, new BigDecimal("10.00"))
+                                ));
+
+    when(service.findByCustomerId("55533333-3333-4333-8333-333333333333")).thenReturn(List.of(orderOne, orderTwo));
+
+    mockMvc.perform(get("/orders/customer/55533333-3333-4333-8333-333333333333"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(2))
+            .andExpect(jsonPath("$.[0].customerId").value("55533333-3333-4333-8333-333333333333"))
+            .andExpect(jsonPath("$.[1].customerId").value("55533333-3333-4333-8333-333333333333"));
+}
+
+// Valid Customer Id but no orders
+@Test
+void validCustomerIdWithNoOrders() throws Exception{
+    when(service.findByCustomerId("55533333-3333-4333-8333-333333333333")).thenReturn(List.of());
+
+    mockMvc.perform(get("/orders/customer/55533333-3333-4333-8333-333333333333"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(0));
+
+}
+
+// Invalid request with no customer id provided
+@Test
+void noCustomerIdProvided() throws Exception{
+    mockMvc.perform(get("/orders/customer/")).andExpect(status().isNotFound());
+}
+
 
 
 }
