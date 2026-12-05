@@ -141,4 +141,14 @@ public class GlobalExceptionHanderTest {
                 .andExpect(jsonPath("$.timestamp").exists());
     }
 
+    //Additional no endpoint 404 test
+    @Test
+    void noEndPoint() throws Exception{
+        mockMvc.perform(get("/orders/"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").value("NOT_FOUND"))
+                .andExpect(jsonPath("$.message").exists())
+                .andExpect(jsonPath("$.timestamp").exists());
+    }
+
 }

@@ -8,6 +8,7 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import de.campusshop.cw1.dto.ErrorResponse;
 import de.campusshop.cw1.exception.DuplicateOrderException;
@@ -44,6 +45,13 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> NotValid(MethodArgumentNotValidException ex){
         log.warn("Argument invalid");
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new ErrorResponse("INVALID", ex.getMessage()));
+    }
+
+    // 404 no matching endpoints (added this as orderId not provided in a get order by id with no provided id returning 500 rather than 404)
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ErrorResponse> noResource(NoResourceFoundException ex){
+        log.warn("No endpoint found");
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ErrorResponse("NOT_FOUND", "NO ENDPOINT"));
     }
 
     // 400 malformed JSON
