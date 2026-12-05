@@ -15,20 +15,109 @@ import de.campusshop.cw1.model.Order;
 import de.campusshop.cw1.model.OrderItem;
 import de.campusshop.cw1.model.OrderStatus;
 
-/**
- * Unit tests for {@link OrderMapper} (Week 6).
- *
- * <p>TODO (student): test that a partner request maps to an {@code Order} with the external/customer
- * ids copied across, status {@code IMPORTED}, and {@code totalAmount} = Σ {@code quantity*unitPrice};
- * and that {@code toResponse} echoes the items. Remove the {@code @Disabled} annotations once written.
- */
 class OrderMapperTest {
 
     private final OrderMapper mapper = new OrderMapper();
 
+
+    /*
+    TotalAmount Testing
+    */
+
+    // Single Item
+    @Test
+    void singelItemAmount(){
+        PartnerOrderRequest partnerOrder = new PartnerOrderRequest( "22222222-2222-4222-8222-222222222222", 
+                                            new PartnerBuyer("33333333-3333-4333-8333-333333333333", "Alex Customer", "alex@example.com" ), 
+                                            List.of(new PartnerItem("BOOK-1", "Clean Code", 1, new BigDecimal("32.50"))),
+                                            "partner-a"
+                                        );
+        
+        Order order = mapper.toDomain(partnerOrder, "11111111-1111-1111-1111-111111111111", Instant.now());
+    
+        assertThat(order.totalAmount()).isEqualByComparingTo("32.50");
+    }
+
+    // Multiple Items 
+    @Test
+    void multipleItemAndQuantity(){
+        PartnerOrderRequest partnerOrder = new PartnerOrderRequest( "22222222-2222-4222-8222-222222222222", 
+                                            new PartnerBuyer("33333333-3333-4333-8333-333333333333", "Alex Customer", "alex@example.com" ), 
+                                            List.of(new PartnerItem("BOOK-1", "Clean Code", 2, new BigDecimal("32.50")), 
+                                                                 new PartnerItem("USB-CABLE", "USB-C Cable", 1, new BigDecimal("100"))),
+                                            "partner-a"
+                                        );
+        
+        Order order = mapper.toDomain(partnerOrder, "11111111-1111-1111-1111-111111111111", Instant.now());
+
+        assertThat(order.totalAmount()).isEqualByComparingTo("165.00");
+    }
+
+    // High quantity
+    @Test
+    void highQuantity(){
+        PartnerOrderRequest partnerOrder = new PartnerOrderRequest( "22222222-2222-4222-8222-222222222222", 
+                                            new PartnerBuyer("33333333-3333-4333-8333-333333333333", "Alex Customer", "alex@example.com" ), 
+                                            List.of(new PartnerItem("BOOK-1", "Clean Code", 100, new BigDecimal("32.50"))),
+                                            "partner-a"
+                                        );
+        
+        Order order = mapper.toDomain(partnerOrder, "11111111-1111-1111-1111-111111111111", Instant.now());
+
+        assertThat(order.totalAmount()).isEqualByComparingTo("3250.00");
+    }
+
+    //zero unit price
+    @Test
+    void zeroUnitPrice(){
+        PartnerOrderRequest partnerOrder = new PartnerOrderRequest( "22222222-2222-4222-8222-222222222222", 
+                                            new PartnerBuyer("33333333-3333-4333-8333-333333333333", "Alex Customer", "alex@example.com" ), 
+                                            List.of(new PartnerItem("BOOK-1", "Clean Code", 1, new BigDecimal("0"))),
+                                            "partner-a"
+                                        );
+        
+        Order order = mapper.toDomain(partnerOrder, "11111111-1111-1111-1111-111111111111", Instant.now());
+
+        assertThat(order.totalAmount()).isEqualByComparingTo("0");
+    }
+
+    // decimal precision
+    @Test
+    void decimalPrecision(){
+        PartnerOrderRequest partnerOrder = new PartnerOrderRequest( "22222222-2222-4222-8222-222222222222", 
+                                            new PartnerBuyer("33333333-3333-4333-8333-333333333333", "Alex Customer", "alex@example.com" ), 
+                                            List.of(new PartnerItem("BOOK-1", "Clean Code", 3, new BigDecimal("0.10"))),
+                                            "partner-a"
+                                        );
+        
+        Order order = mapper.toDomain(partnerOrder, "11111111-1111-1111-1111-111111111111", Instant.now());
+
+        assertThat(order.totalAmount()).isEqualByComparingTo("0.30");
+    }
+
+    // Multiple items with one having 0 unit price
+    @Test
+    void MultipleOneZeroUnitPrice(){
+        PartnerOrderRequest partnerOrder = new PartnerOrderRequest( "22222222-2222-4222-8222-222222222222", 
+                                            new PartnerBuyer("33333333-3333-4333-8333-333333333333", "Alex Customer", "alex@example.com" ), 
+                                            List.of(new PartnerItem("BOOK-1", "Clean Code", 10, new BigDecimal("32.50")), 
+                                                                 new PartnerItem("USB-CABLE", "USB-C Cable", 5, new BigDecimal("0"))),
+                                            "partner-a"
+                                        );
+        
+        Order order = mapper.toDomain(partnerOrder, "11111111-1111-1111-1111-111111111111", Instant.now());
+
+        assertThat(order.totalAmount()).isEqualByComparingTo("325.00");
+        
+    }
+
+
+
+
+
+    // general toDomain mapper test
     @Test
     void toDomainComputesTotalAndCopiesIds() {
-        // TODO: arrange a PartnerOrderRequest, act with mapper.toDomain(...), assert with AssertJ (Completed)
         PartnerOrderRequest partnerOrder = new PartnerOrderRequest( "22222222-2222-4222-8222-222222222222", 
                                             new PartnerBuyer("33333333-3333-4333-8333-333333333333", "Alex Customer", "alex@example.com" ), 
                                             List.of(new PartnerItem("BOOK-1", "Clean Code", 2, new BigDecimal("32.50")), 
@@ -45,6 +134,7 @@ class OrderMapperTest {
     }
 
 
+    // general toResponse mapper test
     @Test
     void toResponseEchoesItems() {
         Order order = new Order("11111111-1111-1111-1111-111111111111",
