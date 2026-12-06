@@ -418,6 +418,53 @@ void populatedCustomerIdMatch(){
     assertThat(repository.findByCustomerId("33333333-3333-4333-8333-333333333333")).hasSize(1);
 }
 
+/*
+deleteById() Integration tests
+*/
+
+// empty repository
+@Test 
+void deletingByIdEmptyRepository(){
+    assertThat(repository.deleteById("12111111-1111-1111-1111-111111111111")).isFalse();
+}
+
+// Populated repository with a match
+@Test 
+void deleteByIdMatch(){
+    Order orderOne = new Order("12111111-1111-1111-1111-111111111111",
+                                "12222222-2222-4222-8222-222222222222",
+                                "33333333-3333-4333-8333-333333333333",
+                                OrderStatus.IMPORTED,
+                                new BigDecimal("50.00"),
+                                Instant.now(),
+                                List.of(new OrderItem("BOOK-2", "test", 4, new BigDecimal("40.00")), 
+                                        new OrderItem("test object", "test", 5, new BigDecimal("10.00")))
+        );
+
+    repository.save(orderOne);
+
+    assertThat(repository.deleteById("12111111-1111-1111-1111-111111111111")).isTrue();
+}
+
+// Populated with no match
+@Test
+void deleteByIdNoMatch(){
+     Order orderOne = new Order("12111111-1111-1111-1111-111111111111",
+                                "12222222-2222-4222-8222-222222222222",
+                                "33333333-3333-4333-8333-333333333333",
+                                OrderStatus.IMPORTED,
+                                new BigDecimal("50.00"),
+                                Instant.now(),
+                                List.of(new OrderItem("BOOK-2", "test", 4, new BigDecimal("40.00")), 
+                                        new OrderItem("test object", "test", 5, new BigDecimal("10.00")))
+        );
+
+    repository.save(orderOne);
+
+    assertThat(repository.deleteById("12111111-1111-1111-1111-111111114441")).isFalse();
+    
+}
+
 
 
 
