@@ -91,7 +91,7 @@ void p3GettingP2() throws Exception{
 
 }
 
-//p4
+//p4 looking up p2 using orderId
 @Test
 @Order(4)
 void p4GettingP2ByOrderId() throws Exception{
@@ -103,6 +103,25 @@ void p4GettingP2ByOrderId() throws Exception{
         .andExpect(jsonPath("$.status").value("IMPORTED"))
         .andExpect(jsonPath("$.totalAmount").value(73.99))
         .andExpect(jsonPath("$.items.length()").value(2));
+}
+
+// p5 looking up p2 usig customer id
+@Test 
+@Order(5)
+void p5LookingUpP2ByCustomerId() throws Exception{
+    mockMvc.perform(get("/orders/customer/33333333-3333-4333-8333-333333333333"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.length()").value(1))
+        .andExpect(jsonPath("$.[0].orderId").value(orderId));
+}
+
+//p6 looking up cusomter id which is not exists
+@Test 
+@Order(6)
+void p6LookingForCustomerIdWhichDoesNotExist() throws Exception{
+    mockMvc.perform(get("/orders/customer/UNKNOWN"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.length()").value(0));
 }
     
 }
