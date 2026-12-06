@@ -1,0 +1,80 @@
+package de.campusshop.cw1.system;
+
+import java.nio.file.Path;
+ 
+import org.junit.jupiter.api.MethodOrderer;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestMethodOrder;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.jayway.jsonpath.JsonPath;
+
+@SpringBootTest 
+@AutoConfigureMockMvc
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
+
+public class SystemTest {
+
+    @TempDir 
+    static Path tempdir;
+
+    @DynamicPropertySource 
+    static void storage(DynamicPropertyRegistry registry){
+        registry.add("app.storage.file", () -> tempdir.resolve("orders.json").toString());
+    }
+
+    @Autowired 
+    private MockMvc mockMvc;
+
+    static String orderId;
+
+
+/* As per LO2 testing plan, I am using the cw1 spec's autograding tests first to cover the inital system testing
+*/
+
+/*
+System Testing using Spec
+*/
+
+// P1 health check on the system
+@Test
+void p1HealthCheck() throws Exception{
+    mockMvc.perform(get("/actuator/health"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("UP"));
+}
+
+//P2 post creating correct order
+@Test 
+void p2PostOrder() throws Exception{
+    String json = """
+    { "partnerOrderId": "22222222-2222-4222-8222-222222222222",
+        "buyer": { "id": "33333333-3333-4333-8333-333333333333", "fullName": "Alex Customer", "email": "alex@example.com" },
+        "items": [ {"sku": "BOOK-1", "name": "Clean Code", "quantity": 2, "unitPrice": 32.50 }, {"sku": "USB-CABLE", "name": "USB-C Cable", "quantity": 1, "unitPrice": 8.99 }],
+        "sourceSystem": "partner-a"
+    }
+    """;
+    
+    String response = mockMvc.perform(post("/partner-orders").contentType(MediaType.APPLICATION_JSON).content(json))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.orderId").exists())
+            .andExpect(jsonPath("$.status").value("IMPORTED"))
+            .andExpect(jsonPath("$.totalAmount").value(73.99))
+            .andExpect(jsonPath("$.items.length()").value(2))
+            .andReturn().getResponse().getContentAsString();
+
+    orderId = JsonPath.read(response, "$.orderId");
+}
+    
+}
