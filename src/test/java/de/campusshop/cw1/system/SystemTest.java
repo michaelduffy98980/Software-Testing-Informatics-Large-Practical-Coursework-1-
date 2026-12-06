@@ -3,6 +3,7 @@ package de.campusshop.cw1.system;
 import java.nio.file.Path;
  
 import org.junit.jupiter.api.MethodOrderer;
+import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 import org.junit.jupiter.api.io.TempDir;
@@ -49,6 +50,7 @@ System Testing using Spec
 
 // P1 health check on the system
 @Test
+@Order(1)
 void p1HealthCheck() throws Exception{
     mockMvc.perform(get("/actuator/health"))
         .andExpect(status().isOk())
@@ -57,6 +59,7 @@ void p1HealthCheck() throws Exception{
 
 //P2 post creating correct order
 @Test 
+@Order(2)
 void p2PostOrder() throws Exception{
     String json = """
     { "partnerOrderId": "22222222-2222-4222-8222-222222222222",
@@ -75,6 +78,31 @@ void p2PostOrder() throws Exception{
             .andReturn().getResponse().getContentAsString();
 
     orderId = JsonPath.read(response, "$.orderId");
+}
+
+//p3 Getting p2's order
+@Test 
+@Order(3)
+void p3GettingP2() throws Exception{
+    mockMvc.perform(get("/orders"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.length()").value(1))
+        .andExpect(jsonPath("$.[0].orderId").value(orderId));
+
+}
+
+//p4
+@Test
+@Order(4)
+void p4GettingP2ByOrderId() throws Exception{
+    mockMvc.perform(get("/orders/" + orderId))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.orderId").value(orderId))
+        .andExpect(jsonPath("$.externalOrderId").value("22222222-2222-4222-8222-222222222222"))
+        .andExpect(jsonPath("$.customerId").value("33333333-3333-4333-8333-333333333333"))
+        .andExpect(jsonPath("$.status").value("IMPORTED"))
+        .andExpect(jsonPath("$.totalAmount").value(73.99))
+        .andExpect(jsonPath("$.items.length()").value(2));
 }
     
 }
