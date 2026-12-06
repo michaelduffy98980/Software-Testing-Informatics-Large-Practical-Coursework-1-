@@ -1,7 +1,10 @@
 package de.campusshop.cw1.repository;
 
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -14,6 +17,9 @@ import com.fasterxml.jackson.databind.SerializationFeature;
 
 import de.campusshop.cw1.config.StorageProperties;
 import de.campusshop.cw1.exception.StorageException;
+import de.campusshop.cw1.model.Order;
+import de.campusshop.cw1.model.OrderItem;
+import de.campusshop.cw1.model.OrderStatus;
 
 public class FileOrderRepositoryTest {
 
@@ -185,18 +191,100 @@ public class FileOrderRepositoryTest {
             """);
 
             FileOrderRepository repository = new FileOrderRepository(objectMapper, new StorageProperties(file.toString()));
-            
+
             assertThatThrownBy(() -> repository.load()).isInstanceOf(StorageException.class);
             assertThat(repository.findAll()).isEmpty();
-            
-
         
+    }
 
-     
+    /*
+    Save() Integration Testing
+    */
 
+    //Saving to an empty repository
+    @Test
+    void savingToAnEmptyRepository() throws Exception{
+       Order order = new Order("12111111-1111-1111-1111-111111111111",
+                                "12222222-2222-4222-8222-222222222222",
+                                "33333333-3333-4333-8333-333333333333",
+                                OrderStatus.IMPORTED,
+                                new BigDecimal("50.00"),
+                                Instant.now(),
+                                List.of(new OrderItem("BOOK-2", "test", 4, new BigDecimal("40.00")), 
+                                        new OrderItem("test object", "test", 5, new BigDecimal("10.00")))
+        );
+
+        repository.save(order);
+
+        assertThat(repository.findAll()).hasSize(1);
+        assertThat(repository.findById("12111111-1111-1111-1111-111111111111")).isPresent();
+        assertThat(Files.readString(tempdir.resolve("orders.json"))).contains("12111111-1111-1111-1111-111111111111");
 
     }
 
+    // Saving to a populated Repository
+    @Test 
+    void savingToPopulatedRepository() throws Exception{
+        Order orderOne = new Order("12111111-1111-1111-1111-111111111111",
+                                "12222222-2222-4222-8222-222222222222",
+                                "33333333-3333-4333-8333-333333333333",
+                                OrderStatus.IMPORTED,
+                                new BigDecimal("50.00"),
+                                Instant.now(),
+                                List.of(new OrderItem("BOOK-2", "test", 4, new BigDecimal("40.00")), 
+                                        new OrderItem("test object", "test", 5, new BigDecimal("10.00")))
+        );
+
+        Order orderTwo = new Order("33111111-1111-1111-1111-111111111111",
+                                "72222222-2222-4222-8222-222222222222",
+                                "77333333-3333-4333-8333-333333333333",
+                                OrderStatus.IMPORTED,
+                                new BigDecimal("70.00"),
+                                Instant.now(),
+                                List.of(new OrderItem("BOO", "newtest", 1, new BigDecimal("40.00")), 
+                                        new OrderItem("test", "testtwo", 3, new BigDecimal("100.00")))
+        );
+
+        repository.save(orderOne);
+        repository.save(orderTwo);
+
+        assertThat(repository.findAll()).hasSize(2);
+        assertThat(repository.findById("33111111-1111-1111-1111-111111111111")).isPresent();
+        assertThat(repository.findById("12111111-1111-1111-1111-111111111111")).isPresent();
+        assertThat(Files.readString(tempdir.resolve("orders.json"))).contains("33111111-1111-1111-1111-111111111111");
+        assertThat(Files.readString(tempdir.resolve("orders.json"))).contains("12111111-1111-1111-1111-111111111111");
+    }
+
+    //Saving an order which already exists
+    @Test 
+    void savingOrderWhichAlreadyExists(){
+        Order orderOne = new Order("12111111-1111-1111-1111-111111111111",
+                                "12222222-2222-4222-8222-222222222222",
+                                "33333333-3333-4333-8333-333333333333",
+                                OrderStatus.IMPORTED,
+                                new BigDecimal("50.00"),
+                                Instant.now(),
+                                List.of(new OrderItem("BOOK-2", "test", 4, new BigDecimal("40.00")), 
+                                        new OrderItem("test object", "test", 5, new BigDecimal("10.00")))
+        );
+
+        Order orderTwo = new Order("12111111-1111-1111-1111-111111111111",
+                                "12222222-2222-4222-8222-222222222222",
+                                "33333333-3333-4333-8333-333333333333",
+                                OrderStatus.FAILED,
+                                new BigDecimal("50.00"),
+                                Instant.now(),
+                                List.of(new OrderItem("BOOK-2", "test", 4, new BigDecimal("40.00")), 
+                                        new OrderItem("test object", "test", 5, new BigDecimal("10.00")))
+        );
+
+        repository.save(orderOne);
+        repository.save(orderTwo);
+
+        assertThat(repository.findAll()).hasSize(1);
+        assertThat(repository.findById("12111111-1111-1111-1111-111111111111").get().status()).isEqualTo(OrderStatus.FAILED);
+        
+    }
 
 
 
