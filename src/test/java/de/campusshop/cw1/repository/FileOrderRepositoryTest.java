@@ -332,5 +332,44 @@ public class FileOrderRepositoryTest {
         assertThat(repository.findById("12111111-1111-1111-1111-111111111111")).isPresent();
 }
 
+/*
+findAll() Integration Tests
+*/
+
+//Empty Repository
+@Test 
+void emptyRepository(){
+    assertThat(repository.findAll()).isEmpty();
+}
+
+//Populated Repository
+@Test 
+void populatedRepository(){
+    Order orderOne = new Order("12111111-1111-1111-1111-111111111111",
+                                "12222222-2222-4222-8222-222222222222",
+                                "33333333-3333-4333-8333-333333333333",
+                                OrderStatus.IMPORTED,
+                                new BigDecimal("50.00"),
+                                Instant.now(),
+                                List.of(new OrderItem("BOOK-2", "test", 4, new BigDecimal("40.00")), 
+                                        new OrderItem("test object", "test", 5, new BigDecimal("10.00")))
+        );
+
+        Order orderTwo = new Order("33111111-1111-1111-1111-111111111111",
+                                "72222222-2222-4222-8222-222222222222",
+                                "77333333-3333-4333-8333-333333333333",
+                                OrderStatus.IMPORTED,
+                                new BigDecimal("70.00"),
+                                Instant.now(),
+                                List.of(new OrderItem("BOO", "newtest", 1, new BigDecimal("40.00")), 
+                                        new OrderItem("test", "testtwo", 3, new BigDecimal("100.00")))
+        );
+
+        repository.save(orderOne);
+        repository.save(orderTwo);
+
+        assertThat(repository.findAll()).hasSize(2);
+
+}
 
 }
