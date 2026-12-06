@@ -2,6 +2,7 @@ package de.campusshop.cw1.system;
 
 import java.nio.file.Path;
  
+import static org.hamcrest.Matchers.not;
 import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
@@ -14,8 +15,10 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -123,5 +126,45 @@ void p6LookingForCustomerIdWhichDoesNotExist() throws Exception{
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.length()").value(0));
 }
+
+//P7 adding a new order
+@Test 
+@Order(7)
+void p7AddingNewOrder() throws Exception{
+    String jsonTwo = """
+    {   "partnerOrderId": "55555555-5555-4555-8555-555555555555",
+        "buyer": { "id": "33333333-3333-4333-8333-333333333333", "fullName": "Alex Customer", "email": "alex@example.com" },
+        "items": [ { "sku": "BOOK-1", "name": "Clean Code", "quantity": 1, "unitPrice": 32.50 } ],
+        "sourceSystem": "partner-a"
+    }
+    """;
+
+    mockMvc.perform(post("/partner-orders").contentType(MediaType.APPLICATION_JSON).content(jsonTwo))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.orderId").exists())
+            .andExpect(jsonPath("$.orderId").value(not(orderId)))
+            .andExpect(jsonPath("$.status").value("IMPORTED"))
+            .andExpect(jsonPath("$.totalAmount").value(32.50))
+            .andExpect(jsonPath("$.items.length()").value(1));
+        }
+
+    //P8 deleting P2s order
+    @Test
+    @Order(8)
+    void p8DeletingP2Order() throws Exception{
+        mockMvc.perform(delete("/orders/" + orderId))
+            .andExpect(status().isNoContent())
+            .andExpect(content().string(""));
+    }
+
+    //P9 getting P2 after it is deleted
+    @Test
+    @Order(9)
+    void p9GettingP2AdterDeletion() throws Exception{
+        mockMvc.perform(get("/orders/" + orderId))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.code").exists())
+                .andExpect(jsonPath("$.message").exists());
+    }
     
 }
