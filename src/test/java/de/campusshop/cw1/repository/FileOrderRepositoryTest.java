@@ -40,6 +40,21 @@ public class FileOrderRepositoryTest {
     load() integration testing
     */
 
+    // Parent Directory Null added after observing JaCoCo report
+    @Test
+    void noParentDirectory() throws Exception{
+        Path file = Path.of("noparent.json");
+
+        FileOrderRepository repository = new FileOrderRepository(objectMapper, new StorageProperties(file.toString()));
+        repository.load();
+
+        assertThat(file.getParent()).isNull();
+        assertThat(Files.exists(file)).isTrue();
+        assertThat(repository.findAll()).isEmpty();
+
+        Files.deleteIfExists(file);
+    }
+
     //ParentDirectory does not exist
     @Test 
     void parentDirectoryDoesNotExist() throws Exception {
