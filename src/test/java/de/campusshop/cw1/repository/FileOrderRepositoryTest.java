@@ -286,6 +286,51 @@ public class FileOrderRepositoryTest {
         
     }
 
+    /*
+    findById() Integration tests
+    */
+
+    //Empty repository
+    @Test 
+    void lookingForIdWhichIsNotInRepository(){
+        assertThat(repository.findById("12111111-1111-1111-1111-111111111111")).isEmpty();
+    }
+
+    //Populated Repository with not matching id
+    @Test
+    void populatedWithNoMatchingId(){
+        Order orderOne = new Order("12111111-1111-1111-1111-111111111111",
+                                "12222222-2222-4222-8222-222222222222",
+                                "33333333-3333-4333-8333-333333333333",
+                                OrderStatus.IMPORTED,
+                                new BigDecimal("50.00"),
+                                Instant.now(),
+                                List.of(new OrderItem("BOOK-2", "test", 4, new BigDecimal("40.00")), 
+                                        new OrderItem("test object", "test", 5, new BigDecimal("10.00")))
+        );
+
+        repository.save(orderOne);
+
+        assertThat(repository.findById("12111111-1111-1111-1111-111111111144")).isEmpty();
+    }
+
+    //Populated Repository with matching id
+    @Test 
+    void populatedWithMatchingId(){
+        Order orderOne = new Order("12111111-1111-1111-1111-111111111111",
+                                "12222222-2222-4222-8222-222222222222",
+                                "33333333-3333-4333-8333-333333333333",
+                                OrderStatus.IMPORTED,
+                                new BigDecimal("50.00"),
+                                Instant.now(),
+                                List.of(new OrderItem("BOOK-2", "test", 4, new BigDecimal("40.00")), 
+                                        new OrderItem("test object", "test", 5, new BigDecimal("10.00")))
+        );
+
+        repository.save(orderOne);
+
+        assertThat(repository.findById("12111111-1111-1111-1111-111111111111")).isPresent();
+}
 
 
 }
