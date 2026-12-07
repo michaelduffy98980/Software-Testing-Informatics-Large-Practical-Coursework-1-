@@ -21,6 +21,11 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import java.nio.file.Files;
+import static org.assertj.core.api.Assertions.assertThat;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import de.campusshop.cw1.config.StorageProperties;
+import de.campusshop.cw1.repository.FileOrderRepository;
 
 import com.jayway.jsonpath.JsonPath;
 
@@ -40,6 +45,9 @@ public class SystemTest {
 
     @Autowired 
     private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectmapper;
 
     static String orderId;
 
@@ -340,5 +348,45 @@ void p7AddingNewOrder() throws Exception{
 
     mockMvc.perform(get("/orders")).andExpect(jsonPath("$.length()").value(1));
     }
+
+/*
+My Own Additional System tests
+*/
+
+// 1. checking that the post is saved into disk
+@Test 
+@Order(20)
+void checkingPostGoesToDisk() throws Exception{
+    String json = """
+    { "partnerOrderId": "22222222-2222-4222-8222-222222222222",
+        "buyer": { "id": "33333333-3333-4333-8333-333333333333", "fullName": "Alex Customer", "email": "alex@example.com" },
+        "items": [ {"sku": "BOOK-1", "name": "Clean Code", "quantity": 2, "unitPrice": 32.50 }, {"sku": "USB-CABLE", "name": "USB-C Cable", "quantity": 1, "unitPrice": 8.99 }],
+        "sourceSystem": "partner-a"
+    }
+    """;
+
+    String response = mockMvc.perform(post("/partner-orders").contentType(MediaType.APPLICATION_JSON).content(json))
+                            .andExpect(status().isCreated())
+                            .andReturn().getResponse().getContentAsString();
+
+                            String newOrderId = JsonPath.read(response, "$.orderId");
+                            String file = Files.readString(tempdir.resolve("orders.json"));
+
+                            assertThat(file.trim()).startsWith("[");
+                            assertThat(file).contains(newOrderId);
+}
+
+//2. checking that a restart loads the correct contents from disk : disk will contain p7 and p2 
+@Test
+@Order(21)
+void ordersLoadedAfterRestart(){
+    FileOrderRepository restarted = new FileOrderRepository(objectmapper, new StorageProperties(tempdir.resolve("orders.json").toString()));
+    restarted.load();
+
+    assertThat(restarted.findAll()).hasSize(2);
+    assertThat(restarted.existsByExternalOrderId("55555555-5555-4555-8555-555555555555")).isTrue();
+    assertThat(restarted.existsByExternalOrderId("22222222-2222-4222-8222-222222222222")).isTrue();
+}
+
     
 }
