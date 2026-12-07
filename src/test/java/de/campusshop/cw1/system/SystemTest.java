@@ -284,5 +284,61 @@ void p7AddingNewOrder() throws Exception{
         
     mockMvc.perform(get("/orders")).andExpect(jsonPath("$.length()").value(1));
     }
+
+    // N7 blank partnerOrderID
+    @Test 
+    @Order(16)
+    void jsonBlankOrderId() throws Exception{
+        String json = """
+        { "partnerOrderId": "",
+            "buyer": { "id": "33333333-3333-4333-8333-333333333333", "fullName": "Alex Customer", "email": "alex@example.com" },
+            "items": [ { "sku": "BOOK-1", "quantity": 1, "unitPrice": 5.00 } ]
+        }
+        """;
+    mockMvc.perform(post("/partner-orders").contentType(MediaType.APPLICATION_JSON).content(json))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.code").exists())
+            .andExpect(jsonPath("$.code").value("INVALID"));
+
+        
+    mockMvc.perform(get("/orders")).andExpect(jsonPath("$.length()").value(1));
+    }
+
+    // N8 unknown OrderId
+    @Test 
+    @Order(17)
+    void getUnknownOrderId() throws Exception{
+        mockMvc.perform(get("/orders/00000000-0000-4000-8000-000000000000"))
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.code").value("ORDER_NOT_FOUND"));
+    }
+
+    // N9 Deleting an unknown orderID
+    @Test 
+    @Order(18)
+    void deletingUnknownOrderId() throws Exception{
+        mockMvc.perform(delete("/orders/00000000-0000-4000-8000-000000000000"))
+            .andExpect(status().isNotFound())
+            .andExpect(jsonPath("$.code").value("ORDER_NOT_FOUND"));
+    }
+
+    // N10 dupplicate order post
+    @Test
+    @Order(19)
+    void postingDuplicateOrder() throws Exception{
+        String json = """
+    {   "partnerOrderId": "55555555-5555-4555-8555-555555555555",
+        "buyer": { "id": "33333333-3333-4333-8333-333333333333", "fullName": "Alex Customer", "email": "alex@example.com" },
+        "items": [ { "sku": "BOOK-1", "name": "Clean Code", "quantity": 1, "unitPrice": 32.50 } ],
+        "sourceSystem": "partner-a"
+    }
+    """;
+
+    mockMvc.perform(post("/partner-orders").contentType(MediaType.APPLICATION_JSON).content(json))
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.code").value("DUPLICATE"));
+
+    mockMvc.perform(get("/orders")).andExpect(jsonPath("$.length()").value(1));
+    }
     
 }
