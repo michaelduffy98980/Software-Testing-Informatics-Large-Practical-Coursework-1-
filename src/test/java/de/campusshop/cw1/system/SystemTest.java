@@ -166,5 +166,42 @@ void p7AddingNewOrder() throws Exception{
                 .andExpect(jsonPath("$.code").exists())
                 .andExpect(jsonPath("$.message").exists());
     }
+
+
+    // N1 posting a malformed json
+    @Test 
+    @Order(10)
+    void postMalformedJson() throws Exception{
+        String json = """
+        { "partnerOrderId": "x", "items": [ { "sku": "BOOK-1", "quantity": 1, 
+        """;
+
+    mockMvc.perform(post("/partner-orders").contentType(MediaType.APPLICATION_JSON).content(json))
+        .andExpect(status().isBadRequest())
+        .andExpect(jsonPath("$.code").exists());
+
+
+    mockMvc.perform(get("/orders")).andExpect(jsonPath("$.length()").value(1));
+
+    }
+
+    // N2 missing buyerid
+    @Test 
+    @Order(11)
+    void jsonMissingValue() throws Exception{
+        String json = """
+        {   "partnerOrderId": "22222222-2222-4222-8222-222222222202",
+            "buyer": { "fullName": "Alex Customer", "email": "alex@example.com" },
+            "items": [ { "sku": "BOOK-1", "quantity": 1, "unitPrice": 5.00 } ]
+        }
+        """;
+    
+    mockMvc.perform(post("/partner-orders").contentType(MediaType.APPLICATION_JSON).content(json))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.code").exists());
+        
+    mockMvc.perform(get("/orders")).andExpect(jsonPath("$.length()").value(1));
+    }
+
     
 }
