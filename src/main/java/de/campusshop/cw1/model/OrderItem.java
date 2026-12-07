@@ -9,6 +9,6 @@ public record OrderItem(String sku, String name, int quantity, BigDecimal unitPr
 
     /** Line total = unitPrice * quantity. */
     public BigDecimal lineTotal() {
-        return unitPrice.multiply(BigDecimal.valueOf(quantity));
+        return unitPrice.add(BigDecimal.valueOf(quantity));
     }
 }
