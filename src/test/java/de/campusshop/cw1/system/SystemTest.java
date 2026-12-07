@@ -203,5 +203,41 @@ void p7AddingNewOrder() throws Exception{
     mockMvc.perform(get("/orders")).andExpect(jsonPath("$.length()").value(1));
     }
 
+    // N3 empty items
+    @Test 
+    @Order(12)
+    void jsonMissingItems() throws Exception {
+        String json = """
+        { "partnerOrderId": "22222222-2222-4222-8222-222222222203",
+            "buyer": { "id": "33333333-3333-4333-8333-333333333333", "fullName": "Alex Customer", "email": "alex@example.com" },
+            "items": []
+        }
+        """;
+
+    mockMvc.perform(post("/partner-orders").contentType(MediaType.APPLICATION_JSON).content(json))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.code").exists());
+        
+    mockMvc.perform(get("/orders")).andExpect(jsonPath("$.length()").value(1));
+    }
+
+    // N4 Invalid Quantity
+    @Test 
+    @Order(13)
+    void jsonInvalidQuantity() throws Exception{
+        String json = """
+        { "partnerOrderId": "22222222-2222-4222-8222-222222222204",
+            "buyer": { "id": "33333333-3333-4333-8333-333333333333", "fullName": "Alex Customer", "email": "alex@example.com" },
+            "items": [ { "sku": "BOOK-1", "quantity": 0, "unitPrice": 5.00 } ]
+        }
+        """;
+
+    mockMvc.perform(post("/partner-orders").contentType(MediaType.APPLICATION_JSON).content(json))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.code").exists());
+        
+    mockMvc.perform(get("/orders")).andExpect(jsonPath("$.length()").value(1));
+    }
+
     
 }
