@@ -178,7 +178,8 @@ void p7AddingNewOrder() throws Exception{
 
     mockMvc.perform(post("/partner-orders").contentType(MediaType.APPLICATION_JSON).content(json))
         .andExpect(status().isBadRequest())
-        .andExpect(jsonPath("$.code").exists());
+        .andExpect(jsonPath("$.code").exists())
+        .andExpect(jsonPath("$.code").value("MALFORMED"));
 
 
     mockMvc.perform(get("/orders")).andExpect(jsonPath("$.length()").value(1));
@@ -198,7 +199,8 @@ void p7AddingNewOrder() throws Exception{
     
     mockMvc.perform(post("/partner-orders").contentType(MediaType.APPLICATION_JSON).content(json))
             .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.code").exists());
+            .andExpect(jsonPath("$.code").exists())
+            .andExpect(jsonPath("$.code").value("INVALID"));
         
     mockMvc.perform(get("/orders")).andExpect(jsonPath("$.length()").value(1));
     }
@@ -216,7 +218,9 @@ void p7AddingNewOrder() throws Exception{
 
     mockMvc.perform(post("/partner-orders").contentType(MediaType.APPLICATION_JSON).content(json))
             .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.code").exists());
+            .andExpect(jsonPath("$.code").exists())
+            .andExpect(jsonPath("$.code").value("INVALID"));
+
         
     mockMvc.perform(get("/orders")).andExpect(jsonPath("$.length()").value(1));
     }
@@ -234,10 +238,51 @@ void p7AddingNewOrder() throws Exception{
 
     mockMvc.perform(post("/partner-orders").contentType(MediaType.APPLICATION_JSON).content(json))
             .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.code").exists());
+            .andExpect(jsonPath("$.code").exists())
+            .andExpect(jsonPath("$.code").value("INVALID"));
+
         
     mockMvc.perform(get("/orders")).andExpect(jsonPath("$.length()").value(1));
     }
 
+    // N5 negative unit price
+    @Test 
+    @Order(14)
+    void jsonNegativeUnitPrice() throws Exception{
+        String json = """
+        { "partnerOrderId": "22222222-2222-4222-8222-222222222205",
+            "buyer": { "id": "33333333-3333-4333-8333-333333333333", "fullName": "Alex Customer", "email": "alex@example.com" },
+            "items": [ { "sku": "BOOK-1", "quantity": 1, "unitPrice": -5.00 } ]
+        }
+        """;
+
+    mockMvc.perform(post("/partner-orders").contentType(MediaType.APPLICATION_JSON).content(json))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.code").exists())
+            .andExpect(jsonPath("$.code").value("INVALID"));
+
+        
+    mockMvc.perform(get("/orders")).andExpect(jsonPath("$.length()").value(1));
+    }
+
+    // N6 Invalid email 
+    @Test
+    @Order(15)
+    void jsonInvalidEmail() throws Exception{
+        String json = """
+        { "partnerOrderId": "22222222-2222-4222-8222-222222222206",
+            "buyer": { "id": "33333333-3333-4333-8333-333333333333", "fullName": "Alex Customer", "email": "not-an-email" },
+            "items": [ { "sku": "BOOK-1", "quantity": 1, "unitPrice": 5.00 } ]
+        }
+        """;
+
+    mockMvc.perform(post("/partner-orders").contentType(MediaType.APPLICATION_JSON).content(json))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.code").exists())
+            .andExpect(jsonPath("$.code").value("INVALID"));
+
+        
+    mockMvc.perform(get("/orders")).andExpect(jsonPath("$.length()").value(1));
+    }
     
 }
