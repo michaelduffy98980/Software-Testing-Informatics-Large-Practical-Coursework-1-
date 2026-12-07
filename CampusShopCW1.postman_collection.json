@@ -1,0 +1,251 @@
+{
+  "info": {
+    "_postman_id": "56d7b179-bfe3-4b73-8792-e2fcd4ed4141",
+    "name": "CampusShopCW1",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "58492838",
+    "_collection_link": "https://go.postman.co/collection/58492838-56d7b179-bfe3-4b73-8792-e2fcd4ed4141?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Health Check",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8080/actuator/health",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "actuator",
+            "health"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Post p2",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 201\",() => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set(\"orderId\", pm.response.json().orderId);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n\"partnerOrderId\": \"22222222-2222-4222-8222-222222222222\",\r\n\"buyer\": { \"id\": \"33333333-3333-4333-8333-333333333333\", \"fullName\": \"Alex Customer\", \"email\":\r\n\"alex@example.com\" },\r\n\"items\": [\r\n{ \"sku\": \"BOOK-1\", \"name\": \"Clean Code\", \"quantity\": 2, \"unitPrice\": 32.50 },\r\n{ \"sku\": \"USB-CABLE\", \"name\": \"USB-C Cable\", \"quantity\": 1, \"unitPrice\": 8.99 }\r\n],\r\n\"sourceSystem\": \"partner-a\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8080/partner-orders",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "partner-orders"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Post p2 duplicate",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\r\n\"partnerOrderId\": \"22222222-2222-4222-8222-222222222222\",\r\n\"buyer\": { \"id\": \"33333333-3333-4333-8333-333333333333\", \"fullName\": \"Alex Customer\", \"email\":\r\n\"alex@example.com\" },\r\n\"items\": [\r\n{ \"sku\": \"BOOK-1\", \"name\": \"Clean Code\", \"quantity\": 2, \"unitPrice\": 32.50 },\r\n{ \"sku\": \"USB-CABLE\", \"name\": \"USB-C Cable\", \"quantity\": 1, \"unitPrice\": 8.99 }\r\n],\r\n\"sourceSystem\": \"partner-a\"\r\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "http://localhost:8080/partner-orders",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "partner-orders"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "request all orders",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Stauts is 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8080/orders",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "orders"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "request order by id",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Stauts is 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8080/orders/{{orderId}}",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "orders",
+            "{{orderId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "request order by customer iD",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8080/orders/customer/33333333-3333-4333-8333-333333333333",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "orders",
+            "customer",
+            "33333333-3333-4333-8333-333333333333"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "delete by id",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Status is 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:8080/orders/{{orderId}}",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "8080",
+          "path": [
+            "orders",
+            "{{orderId}}"
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "orderId",
+      "value": ""
+    }
+  ]
+}
